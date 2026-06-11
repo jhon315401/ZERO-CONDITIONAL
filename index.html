@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zero Conditional Game</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: #0D1B2A;
+    color: #fff;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+  }
+  h1 { font-size: 26px; font-weight: 700; color: #3B82F6; text-align: center; margin-bottom: 4px; }
+  .subtitle { font-size: 13px; color: #94A3B8; text-align: center; margin-bottom: 20px; }
+
+  .score-bar { display: flex; gap: 16px; justify-content: center; margin-bottom: 20px; flex-wrap: wrap; }
+  .score-card {
+    background: #1B2B3E; border-radius: 10px; padding: 10px 22px;
+    text-align: center; border: 1px solid #1E3A5F;
+  }
+  .score-card .label { font-size: 11px; color: #94A3B8; text-transform: uppercase; letter-spacing: 0.5px; }
+  .score-card .value { font-size: 26px; font-weight: 700; color: #3B82F6; }
+
+  .game-area {
+    width: 100%; max-width: 660px;
+    background: #162032; border-radius: 16px; border: 1px solid #1E3A5F;
+    padding: 28px 24px;
+  }
+
+  .mode-tabs { display: flex; gap: 8px; margin-bottom: 22px; flex-wrap: wrap; }
+  .mode-tab {
+    padding: 7px 16px; border-radius: 8px; border: 1px solid #1E3A5F;
+    background: transparent; color: #94A3B8; font-size: 13px; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .mode-tab.active { background: #3B82F6; border-color: #3B82F6; color: #fff; font-weight: 600; }
+  .mode-tab:hover:not(.active) { background: #1E3A5F; color: #fff; }
+
+  .progress-bar-outer { width: 100%; height: 5px; background: #1E3A5F; border-radius: 4px; margin-bottom: 20px; }
+  .progress-bar-inner { height: 5px; background: #3B82F6; border-radius: 4px; transition: width 0.4s; }
+
+  .formula-banner {
+    background: #1B2B3E; border: 1px solid #1E3A5F; border-radius: 8px;
+    padding: 8px 14px; font-size: 13px; color: #93C5FD; margin-bottom: 18px;
+    text-align: center;
+  }
+  .formula-banner span { color: #94A3B8; }
+
+  .question-label { font-size: 11px; color: #3B82F6; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+  .question-text { font-size: 18px; font-weight: 600; color: #fff; margin-bottom: 6px; line-height: 1.5; }
+  .question-hint {
+    font-size: 13px; color: #FBBF24; margin-bottom: 20px;
+    background: #1C1A0A; border-radius: 6px; padding: 6px 10px; display: inline-block;
+  }
+
+  .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+  .option-btn {
+    padding: 14px 12px; border-radius: 10px; border: 1.5px solid #1E3A5F;
+    background: #1B2B3E; color: #D1D5DB; font-size: 15px; cursor: pointer;
+    transition: all 0.15s; text-align: center; font-weight: 500;
+  }
+  .option-btn:hover:not(:disabled) { border-color: #3B82F6; color: #fff; background: #1E3A5F; }
+  .option-btn.correct { background: #14532D; border-color: #22C55E; color: #86EFAC; }
+  .option-btn.wrong   { background: #4C0519; border-color: #EF4444; color: #FCA5A5; }
+  .option-btn:disabled { cursor: default; }
+
+  .fill-area { margin-bottom: 14px; }
+  .fill-sentence {
+    font-size: 18px; font-weight: 600; color: #fff; line-height: 1.8;
+    margin-bottom: 14px; background: #1B2B3E; border-radius: 10px; padding: 14px 16px;
+  }
+  .blank-input {
+    display: inline-block;
+    border: none; border-bottom: 2.5px solid #3B82F6;
+    background: transparent; color: #60A5FA; font-size: 18px; font-weight: 700;
+    width: 130px; outline: none; text-align: center; font-family: 'Courier New', monospace;
+    padding: 0 4px;
+  }
+  .blank-input.correct { border-bottom-color: #22C55E; color: #86EFAC; }
+  .blank-input.wrong   { border-bottom-color: #EF4444; color: #FCA5A5; }
+
+  .hint-letters { font-size: 12px; color: #475569; margin-bottom: 12px; font-family: monospace; }
+
+  .submit-btn {
+    padding: 11px 28px; border-radius: 10px; background: #3B82F6;
+    border: none; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer;
+    transition: all 0.15s; margin-bottom: 12px;
+  }
+  .submit-btn:hover { background: #2563EB; }
+  .submit-btn:disabled { opacity: 0.4; cursor: default; }
+
+  .feedback {
+    padding: 12px 16px; border-radius: 10px; font-size: 14px; margin-bottom: 12px;
+    display: none;
+  }
+  .feedback.correct { background: #14532D; border: 1px solid #22C55E; color: #86EFAC; display: block; }
+  .feedback.wrong   { background: #4C0519; border: 1px solid #EF4444; color: #FCA5A5; display: block; }
+
+  .explanation {
+    background: #1B2B3E; border-radius: 10px; border: 1px solid #1E3A5F;
+    padding: 12px 16px; font-size: 13px; color: #94A3B8; margin-bottom: 14px;
+    line-height: 1.7; display: none;
+  }
+  .explanation.show { display: block; }
+  .explanation strong { color: #93C5FD; }
+
+  .next-btn {
+    padding: 11px 28px; border-radius: 10px; background: transparent;
+    border: 1.5px solid #3B82F6; color: #3B82F6; font-size: 15px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s; display: none;
+  }
+  .next-btn:hover { background: #3B82F6; color: #fff; }
+  .next-btn.show { display: inline-block; }
+
+  .result-screen { text-align: center; display: none; }
+  .result-screen.show { display: block; }
+  .result-emoji { font-size: 56px; margin: 12px 0; }
+  .result-title { font-size: 26px; font-weight: 700; color: #3B82F6; margin-bottom: 8px; }
+  .result-sub { color: #94A3B8; font-size: 15px; margin-bottom: 22px; }
+  .restart-btn {
+    padding: 12px 32px; border-radius: 10px; background: #3B82F6;
+    border: none; color: #fff; font-size: 16px; font-weight: 600; cursor: pointer;
+  }
+  .restart-btn:hover { background: #2563EB; }
+
+  @media (max-width: 480px) {
+    .options-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<h1>🎮 Zero Conditional Game</h1>
+<p class="subtitle">If + Presente Simple, Presente Simple</p>
+
+<div class="score-bar">
+  <div class="score-card"><div class="label">Puntos</div><div class="value" id="scoreVal">0</div></div>
+  <div class="score-card"><div class="label">Correctas</div><div class="value" id="correctVal">0</div></div>
+  <div class="score-card"><div class="label">Pregunta</div><div class="value" id="qNum">1/8</div></div>
+</div>
+
+<div class="game-area">
+  <div id="mainGame">
+    <div class="progress-bar-outer">
+      <div class="progress-bar-inner" id="progressBar" style="width:0%"></div>
+    </div>
+
+    <div class="formula-banner">
+      <span>Recuerda la fórmula: </span><strong>If + [sujeto + verbo presente], [sujeto + verbo presente]</strong>
+    </div>
+
+    <div class="question-label" id="qLabel">Elige la respuesta correcta</div>
+    <div class="question-text" id="qText"></div>
+    <div class="question-hint" id="qHint"></div>
+
+    <div id="mcZone" class="options-grid"></div>
+
+    <div class="feedback" id="feedback"></div>
+    <div class="explanation" id="explanation"></div>
+    <button class="next-btn" id="nextBtn" onclick="nextQ()">Siguiente →</button>
+  </div>
+
+  <div class="result-screen" id="resultScreen">
+    <div class="result-emoji" id="rEmoji">🏆</div>
+    <div class="result-title" id="rTitle"></div>
+    <div class="result-sub" id="rSub"></div>
+    <button class="restart-btn" onclick="restart()">Jugar de nuevo</button>
+  </div>
+</div>
+
+<script>
+const MC = [
+  {
+    text: "If you heat water, it ___.",
+    hint: "💡 Ley física — verbo 'boil' con sujeto 'it'",
+    options: ["will boil", "boils", "boiled", "is boiling"],
+    correct: 1,
+    expl: "✅ <strong>boils</strong> — con 'it' (3ª persona singular) el verbo lleva <strong>-s</strong>. Nunca usamos 'will' en Zero Conditional."
+  },
+  {
+    text: "If it ___ rain, the streets get wet.",
+    hint: "💡 Negación con 'it' (3ª persona singular)",
+    options: ["don't", "doesn't", "isn't", "won't"],
+    correct: 1,
+    expl: "✅ <strong>doesn't</strong> — con he/she/it usamos <strong>doesn't</strong> para negar."
+  },
+  {
+    text: "If I eat too much, I ___ sick.",
+    hint: "💡 Resultado habitual — verbo 'feel' con 'I'",
+    options: ["feels", "will feel", "feel", "am feeling"],
+    correct: 2,
+    expl: "✅ <strong>feel</strong> — con 'I' el verbo va sin -s. Usamos Presente Simple."
+  },
+  {
+    text: "___ you mix blue and yellow, you get green.",
+    hint: "💡 'If' tiene un sinónimo en Zero Conditional...",
+    options: ["Although", "Because", "When", "Unless"],
+    correct: 2,
+    expl: "✅ <strong>When</strong> (y también 'If') — son intercambiables en Zero Conditional porque ambos expresan certeza."
+  },
+  {
+    text: "If she ___ to bed late, she feels tired.",
+    hint: "💡 Verbo 'go' con sujeto 'she' (3ª persona)",
+    options: ["go", "will go", "goes", "is going"],
+    correct: 2,
+    expl: "✅ <strong>goes</strong> — con she/he/it el verbo lleva <strong>-s</strong> o <strong>-es</strong>."
+  },
+  {
+    text: "If dogs ___ food, they bark.",
+    hint: "💡 Negación con 'dogs' (plural = they)",
+    options: ["doesn't get", "don't gets", "don't get", "gets not"],
+    correct: 2,
+    expl: "✅ <strong>don't get</strong> — 'dogs' es plural, entonces usamos <strong>don't</strong> (no doesn't)."
+  },
+  {
+    text: "Ice ___ if you heat it.",
+    hint: "💡 El resultado va primero — sujeto: 'Ice' (it)",
+    options: ["melt", "melts", "will melt", "melted"],
+    correct: 1,
+    expl: "✅ <strong>melts</strong> — orden invertido (resultado primero), sin coma. 'Ice' = it → verbo con -s."
+  },
+  {
+    text: "What ___ if you mix vinegar and baking soda?",
+    hint: "💡 Forma interrogativa — verbo 'happen'",
+    options: ["happen", "will happen", "happens", "happened"],
+    correct: 2,
+    expl: "✅ <strong>happens</strong> — las preguntas en Zero Conditional también usan Presente Simple."
+  }
+];
+
+let currentQ = 0, score = 0, correctCount = 0, answered = false;
+let questions = [];
+const TOTAL = 8;
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length-1; i > 0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+function restart() {
+  currentQ = 0; score = 0; correctCount = 0; answered = false;
+  questions = shuffle(MC).slice(0, TOTAL);
+  document.getElementById('resultScreen').classList.remove('show');
+  document.getElementById('mainGame').style.display = '';
+  updateBar();
+  renderQ();
+}
+
+function updateBar() {
+  document.getElementById('scoreVal').textContent = score;
+  document.getElementById('correctVal').textContent = correctCount;
+  document.getElementById('qNum').textContent = `${Math.min(currentQ+1,TOTAL)}/${TOTAL}`;
+  document.getElementById('progressBar').style.width = (currentQ/TOTAL*100)+'%';
+}
+
+function renderQ() {
+  answered = false;
+  const q = questions[currentQ];
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('feedback').innerHTML = '';
+  document.getElementById('explanation').className = 'explanation';
+  document.getElementById('explanation').innerHTML = '';
+  document.getElementById('nextBtn').classList.remove('show');
+  document.getElementById('qLabel').textContent = 'Elige la respuesta correcta';
+  document.getElementById('qText').textContent = q.text;
+  document.getElementById('qHint').textContent = q.hint;
+  updateBar();
+  const opts = shuffle(q.options.map((o,i) => ({text:o, idx:i})));
+  document.getElementById('mcZone').innerHTML = opts.map(o =>
+    `<button class="option-btn" onclick="checkMC(${o.idx},this)">${o.text}</button>`
+  ).join('');
+}
+
+function checkMC(idx, btn) {
+  if (answered) return;
+  answered = true;
+  const q = questions[currentQ];
+  const isCorrect = idx === q.correct;
+  document.querySelectorAll('.option-btn').forEach(b => {
+    b.disabled = true;
+    if (b.textContent.trim() === q.options[q.correct]) b.classList.add('correct');
+  });
+  if (!isCorrect) btn.classList.add('wrong');
+  const fb = document.getElementById('feedback');
+  if (isCorrect) {
+    score += 10; correctCount++;
+    fb.className = 'feedback correct';
+    fb.innerHTML = '✅ ¡Correcto! +10 puntos';
+  } else {
+    fb.className = 'feedback wrong';
+    fb.innerHTML = '❌ Casi — mira la explicación abajo.';
+  }
+  document.getElementById('explanation').innerHTML = q.expl;
+  document.getElementById('explanation').className = 'explanation show';
+  document.getElementById('nextBtn').classList.add('show');
+  updateBar();
+}
+
+function nextQ() {
+  currentQ++;
+  if (currentQ >= TOTAL) showResult();
+  else renderQ();
+}
+
+function showResult() {
+  document.getElementById('progressBar').style.width = '100%';
+  document.getElementById('mainGame').style.display = 'none';
+  document.getElementById('resultScreen').classList.add('show');
+  const pct = correctCount / TOTAL;
+  let emoji, title, sub;
+  if (pct >= 0.875) { emoji='🏆'; title='¡Perfecto!'; sub=`${correctCount}/${TOTAL} correctas — ¡Dominas el Zero Conditional!`; }
+  else if (pct >= 0.625) { emoji='⭐'; title='¡Muy bien!'; sub=`${correctCount}/${TOTAL} correctas — Sigue practicando.`; }
+  else if (pct >= 0.375) { emoji='📚'; title='Buen intento'; sub=`${correctCount}/${TOTAL} correctas — Repasa la fórmula e inténtalo de nuevo.`; }
+  else { emoji='💪'; title='¡Tú puedes!'; sub=`${correctCount}/${TOTAL} correctas — Lee las explicaciones y vuelve a jugar.`; }
+  document.getElementById('rEmoji').textContent = emoji;
+  document.getElementById('rTitle').textContent = title;
+  document.getElementById('rSub').textContent = sub;
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && answered) nextQ();
+});
+
+restart();
+</script>
+</body>
+</html>
